@@ -4,14 +4,105 @@
       <span class="title-text">All Drinks</span>
     </div>
 
-    <v-row class="mt-4" dense>
+    <!-- overview -->
+    <div class="overview-bar">
+      <div class="overview-text">
+        Browse drinks by category, base, or topping.
+      </div>
+
+      <div class="category-chips">
+        <v-chip
+          v-for="category in categoryOptions"
+          :key="category"
+          class="ma-1"
+          :color="category === 'All' 
+            ? (selectedCategory === 'All' ? '#C96B8A' : undefined)
+            : getCategoryColor(category)"
+          :variant="selectedCategory === category ? 'flat' : 'outlined'"
+          @click="selectedCategory = selectedCategory === category ? 'All' : category"
+        >
+          {{ category }}
+        </v-chip>
+      </div>
+    </div>
+
+    <!-- filter controls -->
+    <v-row class="mt-3 mb-4" dense>
+      <v-col cols="12" md="4">
+        <v-text-field
+          v-model="search"
+          label="Search drinks"
+          prepend-inner-icon="mdi-magnify"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+        />
+      </v-col>
+
+      <v-col cols="12" sm="6" md="2.5">
+        <v-select
+          v-model="selectedBase"
+          :items="baseOptions"
+          label="Base"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+        />
+      </v-col>
+
+      <v-col cols="12" sm="6" md="2.5">
+        <v-select
+          v-model="selectedTopping"
+          :items="toppingOptions"
+          label="Topping"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+        />
+      </v-col>
+
+      <v-col cols="12" md="3">
+        <v-select
+          v-model="sortBy"
+          :items="[
+            { title: 'Name (A-Z)', value: 'name-asc' },
+            { title: 'Price (Low to High)', value: 'price-asc' },
+            { title: 'Price (High to Low)', value: 'price-desc' }
+          ]"
+          item-title="title"
+          item-value="value"
+          label="Sort by"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+        />
+      </v-col>
+
+      <v-col cols="12" md="auto" class="d-flex align-center">
+        <v-btn
+          variant="text"
+          color="#C96B8A"
+          prepend-icon="mdi-close-circle"
+          @click="clearFilters"
+        >
+          Clear Filters
+        </v-btn>
+      </v-col>
+    </v-row>
+
+    <div class="results-count mb-3">
+      Showing {{ filteredDrinks.length }} drink{{ filteredDrinks.length === 1 ? '' : 's' }}
+    </div>
+
+    <v-row class="mt-4" drinks-grid>
       <v-col
-        v-for="drink in drinks"
+        v-for="drink in filteredDrinks"
         :key="drink.id"
         cols="12"
         sm="6"
         md="4"
         lg="3"
+        class="drink-col"
       >
         <v-card
           class="drink-card"
@@ -22,56 +113,60 @@
           @click="openDrink(drink)"
           @keyup.enter="openDrink(drink)"
         >
-            <!-- favorite heart (top-right) -->
-            <v-btn
-              class="fav-btn"
-              icon
+          <v-btn
+            class="fav-btn"
+            icon
+            size="small"
+            variant="flat"
+            @click.stop="toggleFavorite(drink.id)"
+            @mousedown.stop
+            :aria-label="isFavorite(drink.id) ? 'Unfavorite' : 'Favorite'"
+          >
+            <v-icon
+              :icon="isFavorite(drink.id) ? 'mdi-heart' : 'mdi-heart-outline'"
+              size="26"
+            />
+          </v-btn>
+
+          <v-img :src="drink.image" height="170" contain class="drink-img" />
+
+          <div class="card-chip-overlay">
+            <v-chip
               size="small"
+              :color="getCategoryColor(getCategory(drink))"
               variant="flat"
-              @click.stop="toggleFavorite(drink.id)"
-              @mousedown.stop
-              :aria-label="isFavorite(drink.id) ? 'Unfavorite' : 'Favorite'"
             >
-              <v-icon
-                :icon="isFavorite(drink.id) ? 'mdi-heart' : 'mdi-heart-outline'" 
-                size="26"
-              />
-            </v-btn>
+              {{ getCategory(drink) }}
+            </v-chip>
+          </div>
 
-          <v-img :src="drink.image" height="220" contain class="drink-img">
-            <!-- <v-chip class="ma-3" color="#C96B8A" variant="flat">
-              {{ drink.tag }}
-            </v-chip> -->
-          </v-img>
-
-          <!-- title row: name + price -->
           <v-card-title class="drink-title-row">
             <span class="drink-name">{{ drink.name }}</span>
             <span class="drink-price">${{ drink.price.toFixed(2) }}</span>
           </v-card-title>
 
-          <v-card-subtitle class="drink-desc">
+          <!-- <v-card-subtitle class="drink-desc">
             {{ drink.description }}
-          </v-card-subtitle>
+          </v-card-subtitle> -->
 
           <v-card-text class="drink-details">
-            <div class="detail-line">
-              <span class="detail-label">Base:</span>
-              <strong class="detail-value">{{ drink.base }}</strong>
-            </div>
-            <div class="detail-line">
-              <span class="detail-label">Topping:</span>
-              <strong class="detail-value">{{ drink.topping }}</strong>
-            </div>
-          </v-card-text>
+          <div class="detail-line">
+            <v-icon size="18" class="detail-icon">mdi-cup</v-icon>
+            <strong class="detail-value">{{ drink.base }}</strong>
+          </div>
+
+          <div class="detail-line">
+            <v-icon size="18" class="detail-icon">mdi-circle</v-icon>
+            <strong class="detail-value">{{ drink.topping }}</strong>
+          </div>
+        </v-card-text>
         </v-card>
       </v-col>
     </v-row>
 
-    <!-- Details Dialog -->
+    <!-- dialog stays the same -->
     <v-dialog v-model="dialogOpen" max-width="600">
       <v-card rounded="xl" class="dialog-card">
-        <!-- top-right X close -->
         <v-btn
           class="dialog-x"
           icon
@@ -114,8 +209,9 @@
             </v-list-item>
           </v-list>
         </v-card-text>
+
         <v-card-actions class="justify-end">
-        <v-btn
+          <v-btn
             class="dialog-add-btn"
             color="#C96B8A"
             variant="flat"
@@ -123,9 +219,9 @@
             prepend-icon="mdi-cart-plus"
             rounded="lg"
             @click="addToCart(selected)"
-        >
+          >
             Add to Cart
-        </v-btn>
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -133,18 +229,23 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useFavoritesStore } from '../stores/favoritesStore'
 import { useDrinksStore } from '../stores/drinksStore'
 import { useCartStore } from '../stores/cartStore'
+
 const favoritesStore = useFavoritesStore()
 const drinksStore = useDrinksStore()
 const cartStore = useCartStore()
 
-const img = (file) => new URL(`../assets/boba/${file}`, import.meta.url).href
-
 const dialogOpen = ref(false)
 const selected = ref(null)
+
+const search = ref('')
+const selectedBase = ref('All')
+const selectedTopping = ref('All')
+const selectedCategory = ref('All')
+const sortBy = ref('name-asc')
 
 const isFavorite = favoritesStore.isFavorite
 const toggleFavorite = favoritesStore.toggleFavorite
@@ -158,6 +259,77 @@ function openDrink(drink) {
 function addToCart(drink) {
   cartStore.add(drink, 1)
   dialogOpen.value = false
+}
+
+const baseOptions = computed(() => [
+  'All',
+  ...new Set(drinks.map(drink => drink.base))
+])
+
+const toppingOptions = computed(() => [
+  'All',
+  ...new Set(drinks.map(drink => drink.topping))
+])
+
+const categoryOptions = computed(() => [
+  'All',
+  ...new Set(drinks.map(drink => {
+    if (drink.base.toLowerCase().includes('fruit')) return 'Fruit Tea'
+    if (drink.base.toLowerCase().includes('matcha')) return 'Matcha'
+    if (drink.base.toLowerCase().includes('green')) return 'Green Tea'
+    return 'Milk Tea'
+  }))
+])
+
+function getCategory(drink) {
+  if (drink.base.toLowerCase().includes('fruit')) return 'Fruit Tea'
+  if (drink.base.toLowerCase().includes('matcha')) return 'Matcha'
+  if (drink.base.toLowerCase().includes('green')) return 'Green Tea'
+  return 'Milk Tea'
+}
+
+const filteredDrinks = computed(() => {
+  let result = drinks.filter(drink => {
+    const matchesSearch = drink.name.toLowerCase().includes(search.value.toLowerCase())
+    const matchesBase = selectedBase.value === 'All' || drink.base === selectedBase.value
+    const matchesTopping =
+      selectedTopping.value === 'All' || drink.topping === selectedTopping.value
+    const matchesCategory =
+      selectedCategory.value === 'All' || getCategory(drink) === selectedCategory.value
+
+    return matchesSearch && matchesBase && matchesTopping && matchesCategory
+  })
+
+  if (sortBy.value === 'price-asc') {
+    result = [...result].sort((a, b) => a.price - b.price)
+  } else if (sortBy.value === 'price-desc') {
+    result = [...result].sort((a, b) => b.price - a.price)
+  } else if (sortBy.value === 'name-asc') {
+    result = [...result].sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  return result
+})
+
+function getCategoryColor(category) {
+  switch (category) {
+    case 'Fruit Tea':
+      return '#FF6B6B' // red
+    case 'Green Tea':
+      return '#2E7D32' // darker green
+    case 'Milk Tea':
+      return '#964B00' // brown
+    default:
+      return '#C96B8A'
+  }
+}
+
+function clearFilters() {
+  search.value = ''
+  selectedBase.value = 'All'
+  selectedTopping.value = 'All'
+  selectedCategory.value = 'All'
+  sortBy.value = 'name-asc'
 }
 </script>
 
@@ -273,6 +445,58 @@ function addToCart(drink) {
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(6px);
   color: #C96B8A;
+}
+
+.overview-bar {
+  margin-top: 16px;
+  margin-bottom: 14px;
+}
+
+.overview-text {
+  font-size: 0.98rem;
+  color: rgba(0, 0, 0, 0.68);
+  margin-bottom: 10px;
+}
+
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.results-count {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.detail-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: rgba(0,0,0,0.70);
+  line-height: 1.4;
+}
+
+/* .detail-icon {
+  color: #C96B8A; 
+  opacity: 0.9;
+} */
+
+.card-chip-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+}
+
+.drinks-grid {
+  margin-top: 12px;
+}
+
+.drink-col {
+  padding: 12px;
 }
 
 </style>

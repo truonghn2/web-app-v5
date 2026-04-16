@@ -32,7 +32,7 @@ export const useDrinksStore = defineStore('drinks', () => {
       name: 'Matcha Milk Tea',
       tag: 'Creamy',
       description: 'Earthy matcha blended into a milk tea',
-      base: 'Matcha',
+      base: 'Green Tea',
       topping: 'Tapioca Pearls',
       price: 6.59,
       image: img('matcha.jpg'),

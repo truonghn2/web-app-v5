@@ -90,16 +90,17 @@
             </v-card-subtitle>
 
             <!-- grouped details -->
-            <v-card-text class="drink-details">
-              <div class="detail-line">
-                <span class="detail-label">Base:</span>
-                <strong class="detail-value">{{ drink.base }}</strong>
-              </div>
-              <div class="detail-line">
-                <span class="detail-label">Topping:</span>
-                <strong class="detail-value">{{ drink.topping }}</strong>
-              </div>
-            </v-card-text>
+          <v-card-text class="drink-details">
+            <div class="detail-line">
+              <v-icon size="18" class="detail-icon">mdi-cup</v-icon>
+              <strong class="detail-value">{{ drink.base }}</strong>
+            </div>
+
+            <div class="detail-line">
+              <v-icon size="18" class="detail-icon">mdi-circle</v-icon>
+              <strong class="detail-value">{{ drink.topping }}</strong>
+            </div>
+          </v-card-text>
           </v-card>
           </div>
         </v-carousel-item>
@@ -390,4 +391,14 @@ function addToCart(drink) {
   letter-spacing: 0.2px;
   box-shadow: 0 8px 18px rgba(201, 107, 138, 0.25);
 }
+
+.detail-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: rgba(0,0,0,0.70);
+  line-height: 1.4;
+}
+
 </style>

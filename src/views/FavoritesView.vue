@@ -77,11 +77,12 @@
 
           <v-card-text class="drink-details">
             <div class="detail-line">
-              <span class="detail-label">Base:</span>
+              <v-icon size="18" class="detail-icon">mdi-cup</v-icon>
               <strong class="detail-value">{{ drink.base }}</strong>
             </div>
+
             <div class="detail-line">
-              <span class="detail-label">Topping:</span>
+              <v-icon size="18" class="detail-icon">mdi-circle</v-icon>
               <strong class="detail-value">{{ drink.topping }}</strong>
             </div>
           </v-card-text>
@@ -311,4 +312,14 @@ function addToCart(drink) {
 .empty-card :deep(.v-card-title) {
   padding-bottom: 0;
 }
+
+.detail-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: rgba(0,0,0,0.70);
+  line-height: 1.4;
+}
+
 </style>
